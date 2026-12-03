@@ -30,11 +30,7 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install and export frontend
-        run: |
-          npm ci --prefix frontend
-          npm run build --prefix frontend
-          test -f frontend/out/index.html
+      - run: bash deployment/demo/build.sh
       - name: Generate Hosting settings
         if: github.event.action == 'closed'
         run: node deployment/demo/prepare-hosting.mjs
@@ -47,6 +43,4 @@ jobs:
           channelId: live
       - name: Confirm live pages
         if: github.event.action == 'closed'
-        run: |
-          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-saas-evnts.web.app/ -o /dev/null
-          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-saas-evnts.web.app/template/participant/events/event-1 -o /dev/null
+        run: bash deployment/demo/check-live.sh
