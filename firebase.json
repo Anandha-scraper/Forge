@@ -1,14 +1,13 @@
 {
-  "apphosting": {
-    "backendId": "forge-demo",
-    "rootDir": "frontend",
+  "hosting": {
+    "public": "frontend/out",
     "ignore": [
-      "node_modules",
-      ".git",
-      ".next",
-      ".next-dev",
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
       "firebase-debug.log",
       "firebase-debug.*.log"
-    ]
+    ],
+    "cleanUrls": true
   }
 }
