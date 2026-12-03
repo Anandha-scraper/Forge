@@ -39,8 +39,6 @@ Approval alone does not create GCP resources. The control plane must trigger a s
 
 ```text
 Forge/
-├── .github/
-│   └── workflows/                 # GitHub Actions pipelines
 ├── backend/                       # Tenant backend template
 │   ├── auth/                      # Authentication and identity resolution
 │   ├── config/                    # Runtime configuration and providers
@@ -226,6 +224,12 @@ Merge to main
 ```
 
 GitHub Actions is the planned CI/CD platform. GCP authentication should use OIDC/Workload Identity Federation rather than long-lived service-account JSON keys. Terraform state must be remote, protected, and separated by environment; tenant provisioning must not share an unsafe global state file.
+
+## Current demo deployment
+
+`main` holds the Forge application source. The `deploy` branch adds the Firebase Hosting workflow and its demo configuration. To publish a source change, open a pull request from `main` into `deploy`. The pull request builds the static frontend for validation; merging that pull request publishes the built site to `forge-saas-evnts` and checks the live URLs. Direct pushes do not publish the demo. The Hosting credential is a GitHub Actions secret, never a repository file.
+
+This static demo flow is separate from the future tenant provisioning pipeline described above.
 
 ## Payment modes
 
