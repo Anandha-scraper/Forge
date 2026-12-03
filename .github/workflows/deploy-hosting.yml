@@ -1,22 +1,20 @@
 name: Deploy Forge demo to Firebase Hosting
 
 on:
-  push:
-    branches: [deploy]
   pull_request:
     branches: [deploy]
-  workflow_dispatch:
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
-  group: forge-hosting-${{ github.ref }}
+  group: forge-hosting-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  validate:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,20 +23,34 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install frontend dependencies
-        run: npm ci --prefix frontend
-      - name: Build static site
-        run: npm run build --prefix frontend
-      - uses: google-github-actions/auth@v3
-        if: github.event_name != 'pull_request'
+      - run: npm ci --prefix frontend
+      - run: npm run build --prefix frontend
+
+  deploy:
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
         with:
-          workload_identity_provider: projects/134194512159/locations/global/workloadIdentityPools/forge-github/providers/forge-deploy
-          service_account: forge-hosting-deploy@forge-events-org.iam.gserviceaccount.com
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - run: npm run build --prefix frontend
       - name: Publish Firebase Hosting
-        if: github.event_name != 'pull_request'
-        run: npx -y firebase-tools@latest deploy --only hosting --project forge-events-org --non-interactive
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FORGE_SAAS_EVNTS }}
+          projectId: forge-saas-evnts
+          channelId: live
       - name: Check live site
-        if: github.event_name != 'pull_request'
         run: |
-          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-events-org.web.app/ -o /dev/null
-          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-events-org.web.app/template/participant/events/event-1 -o /dev/null
+          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-saas-evnts.web.app/ -o /dev/null
+          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-saas-evnts.web.app/template/participant/events/event-1 -o /dev/null
