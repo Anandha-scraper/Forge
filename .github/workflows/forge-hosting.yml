@@ -25,6 +25,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefix frontend
       - run: npm run build --prefix frontend
+      - run: test -f deployment/demo/firebase.json && test -f frontend/out/index.html
 
   deploy:
     if: >-
@@ -44,6 +45,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefix frontend
       - run: npm run build --prefix frontend
+      - name: Prepare Firebase Hosting config
+        run: |
+          cp deployment/demo/firebase.json firebase.json
+          cp deployment/demo/.firebaserc .firebaserc
       - name: Publish Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
