@@ -1,0 +1,44 @@
+name: Deploy Forge demo to Firebase Hosting
+
+on:
+  push:
+    branches: [deploy]
+  pull_request:
+    branches: [deploy]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: forge-hosting-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+      - name: Build static site
+        run: npm run build --prefix frontend
+      - uses: google-github-actions/auth@v3
+        if: github.event_name != 'pull_request'
+        with:
+          workload_identity_provider: projects/134194512159/locations/global/workloadIdentityPools/forge-github/providers/forge-deploy
+          service_account: forge-hosting-deploy@forge-events-org.iam.gserviceaccount.com
+      - name: Publish Firebase Hosting
+        if: github.event_name != 'pull_request'
+        run: npx -y firebase-tools@latest deploy --only hosting --project forge-events-org --non-interactive
+      - name: Check live site
+        if: github.event_name != 'pull_request'
+        run: |
+          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-events-org.web.app/ -o /dev/null
+          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-events-org.web.app/template/participant/events/event-1 -o /dev/null
