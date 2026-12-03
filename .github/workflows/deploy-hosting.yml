@@ -47,10 +47,10 @@ jobs:
       - name: Publish Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FORGE_EVENTS_ORG }}
-          projectId: forge-events-org
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FORGE_SAAS_EVNTS }}
+          projectId: forge-saas-evnts
           channelId: live
       - name: Check live site
         run: |
-          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-events-org.web.app/ -o /dev/null
-          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-events-org.web.app/template/participant/events/event-1 -o /dev/null
+          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-saas-evnts.web.app/ -o /dev/null
+          curl --fail --silent --show-error --retry 6 --retry-delay 10 https://forge-saas-evnts.web.app/template/participant/events/event-1 -o /dev/null
